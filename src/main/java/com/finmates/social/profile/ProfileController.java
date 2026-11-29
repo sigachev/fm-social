@@ -126,6 +126,11 @@ public class ProfileController {
             return ResponseEntity.notFound().build();
         }
 
+        // Accounts that never verified their email (mostly bot sign-ups) get no public page. The owner still sees theirs.
+        if (!userSummary.emailVerified() && !targetUserId.equals(viewerId)) {
+            return ResponseEntity.notFound().build();
+        }
+
         return profileService.buildPublicProfileResponse(viewerId, targetUserId, userSummary)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());

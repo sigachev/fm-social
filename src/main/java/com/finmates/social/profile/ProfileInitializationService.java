@@ -39,21 +39,23 @@ public class ProfileInitializationService {
      * @param userId      the user's numeric ID (from JWT {@code user_id} claim)
      * @param displayName initial display name (from JWT {@code name} or {@code preferred_username});
      *                    falls back to {@code "User " + userId} if null/blank
+     * @return true when this call created the profile
      */
-    public void ensureProfileExists(Long userId, String displayName) {
+    public boolean ensureProfileExists(Long userId, String displayName) {
         if (Boolean.TRUE.equals(profileExistsCache.getIfPresent(userId))) {
-            return;
+            return false;
         }
 
         if (profileRepository.existsById(userId)) {
             profileExistsCache.put(userId, Boolean.TRUE);
-            return;
+            return false;
         }
 
-        createDefaultProfile(userId, displayName);
+        return createDefaultProfile(userId, displayName);
     }
 
-    private void createDefaultProfile(Long userId, String displayName) {
+    /** @return true when this call inserted the row */
+    private boolean createDefaultProfile(Long userId, String displayName) {
         String resolvedName = (displayName != null && !displayName.isBlank())
                 ? displayName.trim()
                 : "User " + userId;
@@ -70,11 +72,13 @@ public class ProfileInitializationService {
             profileExistsCache.put(userId, Boolean.TRUE);
             log.info("ProfileInitializationService: auto-created profile for userId={} displayName='{}'",
                     userId, resolvedName);
+            return true;
 
         } catch (DataIntegrityViolationException e) {
             // Another concurrent request beat us to the INSERT — profile now exists
             profileExistsCache.put(userId, Boolean.TRUE);
             log.debug("ProfileInitializationService: profile for userId={} already exists (race — ignored)", userId);
+            return false;
         }
     }
 }

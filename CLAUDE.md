@@ -141,7 +141,7 @@ OpenAPI JSON: `http://localhost:8091/v3/api-docs`
 | GET | `/api/profiles/me` | Get my profile |
 | PUT | `/api/profiles/me` | Update my profile |
 | GET | `/api/profiles/{userId}` | Get profile by user ID |
-| GET | `/api/profiles/{username}/public` | Public profile by username — no auth required; resolves via `UserLookupCache` (5-min TTL) |
+| GET | `/api/profiles/{username}/public` | Public profile by username — no auth required; resolves via `UserLookupCache` (5-min TTL). 404 when main says `emailVerified=false` (never-verified accounts, mostly bots), except for the owner viewing their own page. |
 | GET | `/api/profiles/batch?ids=1,2,3` | **Batch profile summary lookup** — lightweight `{userId, displayName, avatarUrl}` for up to 200 users; intended for rendering avatars in comment/post lists; missing IDs omitted silently |
 
 ### Following Activity Feed — `/api/feed/following` (added 2026-04-30)
@@ -437,6 +437,7 @@ The secret is shared across services — fm-messaging and fm-notifications will 
 | Feed fan-out (Redis sorted sets) | Prompt 5 | **DONE** — `FeedService` + `FeedController` (`GET /api/feed`) |
 | Username→userId cross-service resolution (`/api/profiles/{username}/public`) | Prompt 5 | **DONE** — `UserLookupCache` + `buildPublicProfileResponse()` |
 | Profile auto-creation on first authenticated request | Prompt 5 | **DONE** — `ProfileEnsureFilter` + `ProfileInitializationService` |
+| Profile created at sign-up + backfill (2026-11-28) | — | **DONE** — `ProfileProvisionInternalController`: `POST /api/internal/profiles/{userId}` `{displayName?}` (finmates-main calls it at registration, best-effort) and `POST /api/internal/profiles/batch` `[{userId, displayName}]` (max 500, fm-admin backfill). Both idempotent via `ensureProfileExists` (now returns true when it inserted). display_name is VARCHAR(64), names are cut to fit. The first-request filter stays as the fallback. |
 | thumbnailKey S3 promotion (upload endpoint + copy-on-update) | Prompt 5 | TODO |
 | Moderation foundation (Prompt 6a) | Prompt 6 | **DONE** â€” V13 removal columns, V14 reports table, ReportController/Service, internal remove/restore endpoints, InternalSecretFilter, UserBanCheckService |
 | Frontend wiring | Prompt 7 | Not started |

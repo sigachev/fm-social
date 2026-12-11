@@ -840,3 +840,13 @@ Cross-session memory via the `claude-mem` MCP plugin.
 ## Internal-gate path matching (2026-11-14)
 
 `InternalSecretFilter` matches the DECODED, NORMALISED path (`config/RequestPaths`), never `request.getRequestURI()` (raw). The old `startsWith("/api/internal/")` let `/api/%69nternal/comments/{id}/remove` (and the other `/api/internal/**` moderation controllers) through without `X-Internal-Secret`. Use `RequestPaths.isUnder(request, "api", "internal")` for any security decision. Tests: `InternalSecretPathBypassTest`, `RequestPathsTest`.
+
+## Mail notifications (2026-12-11)
+
+- Category `MAIL` = type `MAIL_NEW` (new email in the user's @finmates.com inbox), posted by fm-mail to
+  `POST /api/internal/notifications` with `audience=USER`. `actorId` is set only for mail from a Finmates member,
+  so `{actor}` in the title becomes their name. Listed right after `MESSAGES` in `NotificationDelivery.ORDER`.
+- `MAIL` never goes out by email (`NotificationDelivery.emailAllowed`): an email choice for it, or for `T:MAIL_NEW`,
+  is stored as off and never sent. Forwarding is set in fm-mail instead.
+- fm-mail also posts `MAIL_SENDING_PAUSED` (no category, always shown) when it pauses a mailbox's sending.
+- Test: `MailNotificationCategoryTest`.

@@ -18,12 +18,14 @@ import java.util.concurrent.Executors;
  * existing mail sender (POST /api/internal/email/notification) to the verified address only.
  *
  * <p>Defaults: push on for everything except "signals from people you follow"; email off.
+ * <p>Mail (new email in the user's @finmates.com inbox) never goes out by email: that would be forwarding,
+ * which the user sets up in fm-mail. An email choice for it is stored as off and never sent.
  */
 @Slf4j
 @Service
 public class NotificationDelivery {
 
-    public static final List<String> ORDER = List.of("PRICE_ALERTS", "LIQUIDITY", "MESSAGES", "REPLIES", "REACTIONS", "FOLLOWS", "MY_SIGNALS", "PEOPLES_SIGNALS", "DIGEST");
+    public static final List<String> ORDER = List.of("PRICE_ALERTS", "LIQUIDITY", "MESSAGES", "MAIL", "REPLIES", "REACTIONS", "FOLLOWS", "MY_SIGNALS", "PEOPLES_SIGNALS", "DIGEST");
 
     public record Channels(boolean inApp, boolean push, boolean email) {}
 
@@ -46,6 +48,13 @@ public class NotificationDelivery {
         this.main = main;
     }
 
+    private static final Set<String> NO_EMAIL = Set.of("MAIL");
+
+    /** False for categories that never go out by email. */
+    public static boolean emailAllowed(String category) {
+        return category == null || !NO_EMAIL.contains(category);
+    }
+
     static boolean pushDefault(String category) {
         return !"PEOPLES_SIGNALS".equals(category);
     }
@@ -59,7 +68,7 @@ public class NotificationDelivery {
             String c = rs.getString(1);
             if (!out.containsKey(c)) return;
             Boolean p = (Boolean) rs.getObject(3), e = (Boolean) rs.getObject(4);
-            out.put(c, new Channels(rs.getBoolean(2), p == null ? pushDefault(c) : p, e != null && e));
+            out.put(c, new Channels(rs.getBoolean(2), p == null ? pushDefault(c) : p, e != null && e && emailAllowed(c)));
         }, userId);
         return out;
     }
@@ -94,6 +103,8 @@ public class NotificationDelivery {
                         + String.join(",", Collections.nCopies(keys.size() - 1, "?")) + ")", keys.toArray());
             }
             Boolean inApp = ch.get("inApp"), p = ch.get("push"), e = ch.get("email");
+            String ownCategory = type ? NotificationService.categoryOf(c.substring(NotificationService.TYPE_PREFIX.length()), false) : c;
+            if (e != null && !emailAllowed(ownCategory)) e = false;
             if (type) {
                 // A new override starts from the category's current choices, so setting one channel changes only it.
                 String cat = NotificationService.categoryOf(c.substring(NotificationService.TYPE_PREFIX.length()), false);
@@ -198,7 +209,7 @@ public class NotificationDelivery {
             push.send(u, title, body, link, type, urgent);
         }
         emailSet.forEach((u, on) -> {
-            if (!on) return;
+            if (!on || !emailAllowed(cat)) return;
             try {
                 main.post().uri("/api/internal/email/notification")
                         .bodyValue(Map.of("userId", u, "subject", title, "title", title, "body", body == null ? "" : body,

@@ -34,6 +34,7 @@ public class NotificationService {
             "PEOPLES_SIGNALS", java.util.Set.of("SIGNAL_POSTED", "SIGNAL_HIT", "SIGNAL_STOPPED", "SIGNAL_BACKED"),
             "MY_SIGNALS", java.util.Set.of("MY_SIGNAL_HIT", "MY_SIGNAL_STOPPED", "MY_SIGNAL_EXPIRED", "SIGNAL_ENDING"),
             "MESSAGES", java.util.Set.of("MESSAGE", "MESSAGE_REQUEST"),
+            "MAIL", java.util.Set.of("MAIL_NEW"),
             "PRICE_ALERTS", java.util.Set.of("PRICE_ALERT"),
             "LIQUIDITY", java.util.Set.of("LP_NEAR_EDGE", "LP_OUT_OF_RANGE", "LP_BACK_IN_RANGE",
                     "LP_REBALANCE_READY", "LP_REBALANCED", "LP_REBALANCE_FAILED"),
@@ -83,7 +84,7 @@ public class NotificationService {
     // ── settings ──
     public java.util.Map<String, Boolean> settings(Long userId) {
         java.util.Map<String, Boolean> out = new java.util.LinkedHashMap<>();
-        for (String c : List.of("FOLLOWS", "PEOPLES_SIGNALS", "MY_SIGNALS", "MESSAGES", "PRICE_ALERTS", "LIQUIDITY", "DIGEST", "REPLIES", "REACTIONS")) out.put(c, true);
+        for (String c : List.of("FOLLOWS", "PEOPLES_SIGNALS", "MY_SIGNALS", "MESSAGES", "MAIL", "PRICE_ALERTS", "LIQUIDITY", "DIGEST", "REPLIES", "REACTIONS")) out.put(c, true);
         jdbc.query("SELECT category, enabled FROM notification_settings WHERE user_id = ?",
                 rs -> { if (out.containsKey(rs.getString(1))) out.put(rs.getString(1), rs.getBoolean(2)); }, userId);
         return out;

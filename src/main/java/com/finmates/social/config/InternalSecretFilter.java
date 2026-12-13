@@ -36,7 +36,8 @@ public class InternalSecretFilter extends OncePerRequestFilter {
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
         // Decoded, normalised path (RequestPaths): the raw URI would miss /api/%69nternal/.. and the bare /api/internal.
-        if (!RequestPaths.isUnder(request, "api", "internal")) {
+        // /api/internal/activity checks its caller itself (service token or this secret): see ActivityAccess
+        if (!RequestPaths.isUnder(request, "api", "internal") || RequestPaths.isUnder(request, "api", "internal", "activity")) {
             filterChain.doFilter(request, response);
             return;
         }

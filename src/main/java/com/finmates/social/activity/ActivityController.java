@@ -1,7 +1,9 @@
 package com.finmates.social.activity;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -18,15 +20,22 @@ import java.util.Map;
 public class ActivityController {
 
     private final ActivityFeed feed;
+    private final ActivityAccess access;
 
-    public ActivityController(ActivityFeed feed) {
+    public ActivityController(ActivityFeed feed, ActivityAccess access) {
         this.feed = feed;
+        this.access = access;
     }
 
     @GetMapping("/api/internal/activity")
-    public ResponseEntity<?> activity(@RequestParam String since, @RequestParam(defaultValue = "") String after,
+    public ResponseEntity<?> activity(@RequestHeader(value = ActivityAccess.TOKEN_HEADER, required = false) String token,
+                                      @RequestHeader(value = ActivityAccess.SECRET_HEADER, required = false) String givenSecret,
+                                      @RequestParam String since, @RequestParam(defaultValue = "") String after,
                                       @RequestParam(required = false) Long userId,
                                       @RequestParam(defaultValue = "500") int limit) {
+        if (access.check(token, givenSecret) == ActivityAccess.Result.DENIED) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
         Instant from;
         try {
             from = Instant.parse(since);

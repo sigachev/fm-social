@@ -880,3 +880,13 @@ fm-agent's per-user timeline with the shared contract (see finmates-crypto CLAUD
 posts; $cashtags found in the text here with `CashtagExtractor`, the text never leaves), COMMENTED (where, and its
 `extracted_cashtags`), FOLLOWED (ACTIVE follows, `@username` from profiles). Test `activity/ActivityFeedTest`
 (embedded PostgreSQL, all migrations).
+
+## Activity feed: who may read it (2026-12-13)
+
+`/api/internal/activity` checks its caller itself through `ActivityAccess` (canonical copy: fm-ai-agent
+`docs/service-token/`, keep identical apart from the package line): My agent's Keycloak service token in
+`X-Service-Token` (signed by the realm, `azp` fm-agent, role `activity-reader` in the `finmates_service_roles` claim;
+user tokens never carry it), or, while rolling out, the shared `X-Internal-Secret` (`finmates.activity.allow-secret`,
+env `FINMATES_ACTIVITY_ALLOW_SECRET`, default true; each use is logged hourly as `event=activity_read_with_shared_secret`).
+Set it to false once that log is quiet. Test: `ActivityAccessTest`.
+The global internal-secret filter lets `/api/internal/activity` through for that reason; every other `/api/internal/**` path is unchanged.

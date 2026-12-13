@@ -93,4 +93,7 @@ public class ProfileUpdateRequest {
     private PermissionLevel postCommentsPermission;
     private PermissionLevel mentionsPermission;
     private PermissionLevel connectionsVisibility;
+
+    private com.finmates.social.profile.SearchVisibility searchVisibility;
+    private Boolean searchEngines;
 }

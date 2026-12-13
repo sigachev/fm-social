@@ -48,6 +48,8 @@ public class SecurityConfig {
             // @PreAuthorize("isAuthenticated()"); the controller enforces auth
             // internally for scope=network via AuthenticatedUser.currentUserIdOrNull().
             "/api/posts/by-cashtag",
+            // Search (guests too): each result follows the person's own settings; see SearchService.
+            "/api/search/**",
             // Token detail Discussion panel — Mentions tab is mixed-auth, same
             // pattern as /api/posts/by-cashtag. Anonymous viewers on a public
             // token page see Mentions without a JWT.

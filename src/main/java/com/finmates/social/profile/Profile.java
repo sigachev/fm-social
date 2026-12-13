@@ -165,6 +165,19 @@ public class Profile {
     @Column(name = "is_private", nullable = false)
     private boolean isPrivate = false;
 
+    /** The account's username, kept for search. Set only for verified accounts (V25). */
+    @Column(name = "username", length = 64)
+    private String username;
+
+    /** Who can find this person in search (V25). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "search_visibility", nullable = false, length = 20)
+    private SearchVisibility searchVisibility = SearchVisibility.EVERYONE;
+
+    /** Whether search engines may index the public profile page (V25). */
+    @Column(name = "search_engines", nullable = false)
+    private boolean searchEngines = true;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;
 

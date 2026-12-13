@@ -58,7 +58,10 @@ public class ProfileEnsureFilter extends OncePerRequestFilter {
                         name = jwt.getClaimAsString("preferred_username");
                     }
 
-                    profileInitializationService.ensureProfileExists(userId, name);
+                    // Search finds people by username; only verified accounts get one stored.
+                    String username = Boolean.TRUE.equals(jwt.getClaimAsBoolean("email_verified"))
+                            ? jwt.getClaimAsString("preferred_username") : null;
+                    profileInitializationService.ensureProfileExists(userId, name, username, false);
                 }
             }
         } catch (Exception e) {

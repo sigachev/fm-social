@@ -26,6 +26,16 @@ import java.util.concurrent.TimeUnit;
 public class ProfileInitializationService {
 
     private final ProfileRepository profileRepository;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    /** Valid usernames (same shape finmates-main allows, plus room). */
+    public static final java.util.regex.Pattern USERNAME = java.util.regex.Pattern.compile("^[A-Za-z0-9._-]{1,64}$");
+
+    /** "userId|username" pairs already written, so the per-request filter doesn't hit the DB. */
+    private final Cache<String, Boolean> usernameSynced = Caffeine.newBuilder()
+            .expireAfterWrite(10, TimeUnit.MINUTES)
+            .maximumSize(50_000)
+            .build();
 
     /** userId → confirmed-exists flag, 60-second TTL */
     private final Cache<Long, Boolean> profileExistsCache = Caffeine.newBuilder()
@@ -52,6 +62,31 @@ public class ProfileInitializationService {
         }
 
         return createDefaultProfile(userId, displayName);
+    }
+
+    /**
+     * Same, also storing the username used by search. {@code overwrite} = the caller is authoritative (finmates-main:
+     * verification, rename); otherwise the username is only filled in when none is stored yet, because a signed-in
+     * request can still carry the old name in its token for a few minutes after a rename.
+     */
+    public boolean ensureProfileExists(Long userId, String displayName, String username, boolean overwrite) {
+        boolean created = ensureProfileExists(userId, displayName);
+        setUsername(userId, username, overwrite);
+        return created;
+    }
+
+    /** Stores the username for search; ignores invalid names. */
+    public void setUsername(Long userId, String username, boolean overwrite) {
+        if (userId == null || username == null || !USERNAME.matcher(username).matches()) return;
+        String key = userId + "|" + username + "|" + overwrite;
+        if (usernameSynced.getIfPresent(key) != null) return;
+        if (overwrite) {
+            jdbc.update("UPDATE profiles SET username = ? WHERE user_id = ? AND username IS DISTINCT FROM ?",
+                    username, userId, username);
+        } else {
+            jdbc.update("UPDATE profiles SET username = ? WHERE user_id = ? AND username IS NULL", username, userId);
+        }
+        usernameSynced.put(key, Boolean.TRUE);
     }
 
     /** @return true when this call inserted the row */

@@ -49,6 +49,8 @@ public class UserRenameInternalController {
                 r.newUsername(), userId, r.newUsername());
         int comments = jdbc.update("UPDATE comments SET author_username = ? WHERE author_id = ? AND author_username <> ?",
                 r.newUsername(), userId, r.newUsername());
+        jdbc.update("UPDATE profiles SET username = ? WHERE user_id = ? AND username IS DISTINCT FROM ?",
+                r.newUsername(), userId, r.newUsername());
         users.invalidate(userId, r.oldUsername(), r.newUsername());
         log.info("event=user_renamed user={} posts={} comments={}", userId, posts, comments);
         return ResponseEntity.ok(Map.of("posts", posts, "comments", comments));

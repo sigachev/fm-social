@@ -56,6 +56,10 @@ public record ProfileResponse(
         PermissionLevel postCommentsPermission,
         PermissionLevel mentionsPermission,
         PermissionLevel connectionsVisibility,
+        /** Who can find this person in search. */
+        com.finmates.social.profile.SearchVisibility searchVisibility,
+        /** Whether search engines may index the public profile page. */
+        boolean searchEngines,
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt
 ) {}

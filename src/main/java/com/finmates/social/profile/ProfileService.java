@@ -255,6 +255,8 @@ public class ProfileService {
         if (req.getPostCommentsPermission() != null)   profile.setPostCommentsPermission(req.getPostCommentsPermission());
         if (req.getMentionsPermission() != null)       profile.setMentionsPermission(req.getMentionsPermission());
         if (req.getConnectionsVisibility() != null)    profile.setConnectionsVisibility(req.getConnectionsVisibility());
+        if (req.getSearchVisibility() != null)         profile.setSearchVisibility(req.getSearchVisibility());
+        if (req.getSearchEngines() != null)            profile.setSearchEngines(req.getSearchEngines());
     }
 
     /**
@@ -279,6 +281,7 @@ public class ProfileService {
                 p.isShowInLeaderboard(), p.isAllowFollowers(), p.isAllowCopyTrading(),
                 p.getNotesPermission(), p.getSignalCommentsPermission(), p.getAllowMessages(),
                 p.getPostCommentsPermission(), p.getMentionsPermission(), p.getConnectionsVisibility(),
+                p.getSearchVisibility(), p.isSearchEngines(),
                 p.getCreatedAt(), p.getUpdatedAt()
         );
     }
@@ -427,7 +430,8 @@ public class ProfileService {
                 isFollowing && followsYou,
                 followRepository.countMates(targetUserId),
                 mutual.size(),
-                mutualShown
+                mutualShown,
+                profile.isSearchEngines()
         ));
     }
 
@@ -475,7 +479,7 @@ public class ProfileService {
     }
 
     /** Presigned S3 URL if avatarKey is set; external OAuth URL otherwise; null if neither. */
-    private String resolveAvatarUrl(Profile p) {
+    public String resolveAvatarUrl(Profile p) {
         if (p.getAvatarKey() != null) return s3Service.createPresignedGet(p.getAvatarKey());
         return p.getProfileImageUrl();
     }

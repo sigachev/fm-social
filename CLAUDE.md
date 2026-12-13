@@ -850,3 +850,25 @@ Cross-session memory via the `claude-mem` MCP plugin.
   is stored as off and never sent. Forwarding is set in fm-mail instead.
 - fm-mail also posts `MAIL_SENDING_PAUSED` (no category, always shown) when it pauses a mailbox's sending.
 - Test: `MailNotificationCategoryTest`.
+
+## Search (2026-12-12)
+
+`GET /api/search/people?q&limit` (≤20) and `GET /api/search/posts?q&page&size` (≤30), public (`/api/search/**` in
+PUBLIC_PATHS), 60 requests/min per IP for guests (X-Real-IP), 120 per signed-in user. Code: `search/SearchService`.
+- **People** match username, display name, and the real name only when `show_real_name` is on. Shown only when:
+  `profiles.username` set (verified accounts only), `search_visibility` allows the viewer (EVERYONE; MEMBERS =
+  signed in; MATES = people they follow back; NOBODY), profile not PRIVATE, no block either way, and finmates-main
+  says verified + active (UserLookupCache; its username wins and fixes the stored one). Bio only when
+  `Viewer.canSeeAccount`. Ranking: exact username, username prefix, display-name (word) prefix, contains; then
+  followers.
+- **Posts**: Postgres full-text (`to_tsvector('simple', content)`, GIN `posts_content_search`, partial on ACTIVE),
+  ranked by ts_rank then newest, then each post through `Viewer.canSee`. Fetched in chunks of 60 (max 5) so
+  filtered-out posts don't leave a page short.
+- **Username sync** (V25 `profiles.username`): finmates-main sends it with the profile when the email is verified
+  (`POST /api/internal/profiles/{id}` `{displayName, username}`, overwrites), renames overwrite it
+  (`UserRenameInternalController`), `ProfileEnsureFilter` fills it from the token only when empty and
+  `email_verified` (a token can carry the old name for minutes after a rename), `ProfileUsernameBackfill` fills older
+  profiles every 6 h (verified + active only, 100 ms apart).
+- **Settings** (on `GET/PUT /api/profiles/me`): `searchVisibility` (EVERYONE / MEMBERS / MATES / NOBODY) and
+  `searchEngines` (bool; the public profile response carries it so the page can set noindex).
+- Tests: `SearchServiceTest`. SQL checked on PostgreSQL 16 with sample rows.

@@ -29,15 +29,16 @@ public class ProfileProvisionInternalController {
 
     private final ProfileInitializationService profiles;
 
-    public record ProvisionRequest(@Size(max = 200) String displayName) {}
+    public record ProvisionRequest(@Size(max = 200) String displayName, @Size(max = 64) String username) {}
 
-    public record ProvisionEntry(Long userId, String displayName) {}
+    public record ProvisionEntry(Long userId, String displayName, String username) {}
 
     @PostMapping("/{userId}")
     @Operation(summary = "Create the user's profile if it doesn't exist (idempotent)")
     public ResponseEntity<Map<String, Object>> provision(@PathVariable Long userId,
                                                          @RequestBody(required = false) ProvisionRequest req) {
-        boolean created = profiles.ensureProfileExists(userId, req == null ? null : trim(req.displayName()));
+        boolean created = profiles.ensureProfileExists(userId, req == null ? null : trim(req.displayName()),
+                req == null ? null : req.username(), true);
         return ResponseEntity.ok(Map.of("userId", userId, "created", created));
     }
 
@@ -50,7 +51,7 @@ public class ProfileProvisionInternalController {
         int created = 0;
         for (ProvisionEntry e : entries) {
             if (e == null || e.userId() == null) continue;
-            if (profiles.ensureProfileExists(e.userId(), trim(e.displayName()))) created++;
+            if (profiles.ensureProfileExists(e.userId(), trim(e.displayName()), e.username(), true)) created++;
         }
         return ResponseEntity.ok(Map.of("requested", entries.size(), "created", created));
     }

@@ -2,6 +2,7 @@ package com.finmates.social.activity;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -48,6 +49,7 @@ public class ActivityAccess {
     private final boolean allowSecret;
     private volatile Instant lastSecretLog = Instant.EPOCH;
 
+    @Autowired
     public ActivityAccess(
             @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri:https://auth.finmates.com/realms/finmates}") String issuer,
             @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri:https://auth.finmates.com/realms/finmates/protocol/openid-connect/certs}") String jwkSetUri,

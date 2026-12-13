@@ -872,3 +872,11 @@ PUBLIC_PATHS), 60 requests/min per IP for guests (X-Real-IP), 120 per signed-in 
 - **Settings** (on `GET/PUT /api/profiles/me`): `searchVisibility` (EVERYONE / MEMBERS / MATES / NOBODY) and
   `searchEngines` (bool; the public profile response carries it so the page can set noindex).
 - Tests: `SearchServiceTest`. SQL checked on PostgreSQL 16 with sample rows.
+
+## Activity feed for My agent (2026-12-13)
+
+`GET /api/internal/activity?since&after&limit&userId` (`activity/ActivityController`, InternalSecretFilter) feeds
+fm-agent's per-user timeline with the shared contract (see finmates-crypto CLAUDE.md). Short form only: POSTED (active
+posts; $cashtags found in the text here with `CashtagExtractor`, the text never leaves), COMMENTED (where, and its
+`extracted_cashtags`), FOLLOWED (ACTIVE follows, `@username` from profiles). Test `activity/ActivityFeedTest`
+(embedded PostgreSQL, all migrations).

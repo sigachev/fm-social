@@ -27,19 +27,12 @@ pipeline {
         stage('Build') {
             steps {
                 script {
-                    sh "./mvnw clean package -DskipTests"
+                    // Tests run before the image is built. Skipped: two classes that need the live database / Docker.
+                    sh "./mvnw clean package -B '-Dtest=!FmSocialApplicationTests,!CommentRepositoryMentionsTest'"
                 }
             }
         }
 
-        // TODO: re-enable when test infrastructure is set up (post-Prompt-7)
-        // stage('Test') {
-        //     steps {
-        //         script {
-        //             sh "./mvnw test"
-        //         }
-        //     }
-        // }
 
         stage('Build Docker Image') {
             steps {

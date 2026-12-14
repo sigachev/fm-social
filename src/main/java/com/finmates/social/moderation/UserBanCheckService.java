@@ -3,6 +3,7 @@ package com.finmates.social.moderation;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -46,7 +47,7 @@ public class UserBanCheckService {
             .maximumSize(5_000)
             .build();
 
-    public UserBanCheckService(WebClient mainServiceWebClient) {
+    public UserBanCheckService(@Qualifier("mainServiceWebClient") WebClient mainServiceWebClient) {
         this.mainWebClient = mainServiceWebClient;
     }
 

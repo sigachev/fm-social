@@ -900,3 +900,18 @@ Rolling update with `maxUnavailable: 0`, `maxSurge: 1`: the old pod keeps servin
 Jenkins `rollout status` (8 min) fails the build when it never is. Before this, a version that crashed on startup
 (2026-12-13: a bean with two constructors and no `@Autowired`) replaced the working pod and took the service down.
 The probe paths are open without a token (security config); `ProbePathsSecurityTest` checks it.
+
+## Migrations must not break the running version (2026-12-13)
+
+A new version runs its migrations at startup, before it is ready; if it never becomes ready, the old version keeps
+serving on the migrated schema. So add first (nullable or with a default), use it, and drop/rename/retype a release
+later. `MigrationSafetyTest` fails on DROP TABLE/COLUMN, RENAME, column TYPE changes, SET NOT NULL and ADD ... NOT NULL
+without DEFAULT in migrations newer than the ones that existed on 2026-12-13. A migration that must break the previous
+version anyway (e.g. dropping a table nothing reads) says so with a line `-- breaking-ok: <why>`.
+
+
+## Jenkins runs the tests (2026-12-13)
+
+The build no longer uses `-DskipTests`: a failing test (including `BeanConstructorsTest`) stops the image from being
+built. `FmSocialApplicationTests` and `CommentRepositoryMentionsTest` are skipped there (they need the live database and
+Docker). Keep the rest of the test suite free of live-database and Docker dependencies.

@@ -890,3 +890,13 @@ user tokens never carry it), or, while rolling out, the shared `X-Internal-Secre
 env `FINMATES_ACTIVITY_ALLOW_SECRET`, default true; each use is logged hourly as `event=activity_read_with_shared_secret`).
 Set it to false once that log is quiet. Test: `ActivityAccessTest`.
 The global internal-secret filter lets `/api/internal/activity` through for that reason; every other `/api/internal/**` path is unchanged.
+
+## Deploy safety: probes (2026-12-13)
+
+The Deployment has startup, readiness and liveness probes on `/actuator/health/liveness` and
+`/actuator/health/readiness` (`MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED=true`; these groups don't include the
+database or other services, so an outage elsewhere doesn't restart the pod). Up to 6 minutes to start.
+Rolling update with `maxUnavailable: 0`, `maxSurge: 1`: the old pod keeps serving until the new one is ready, and
+Jenkins `rollout status` (8 min) fails the build when it never is. Before this, a version that crashed on startup
+(2026-12-13: a bean with two constructors and no `@Autowired`) replaced the working pod and took the service down.
+The probe paths are open without a token (security config); `ProbePathsSecurityTest` checks it.

@@ -13,8 +13,8 @@ spec:
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      maxUnavailable: 25%
-      maxSurge: 25%
+      maxUnavailable: 0   # start the new pod and wait until it is ready before stopping the old one
+      maxSurge: 1
   template:
     metadata:
       labels:
@@ -24,10 +24,34 @@ spec:
         - name: fm-social
           image: 10.0.0.70:8090/fm-social:latest
           imagePullPolicy: Always
+          # Probes use Spring's liveness/readiness groups, not /actuator/health (that one also reports the database, Redis
+          # and circuit breakers). A new version that never gets ready gets no traffic: the old pod keeps serving and
+          # Jenkins' rollout status fails.
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 80
+            periodSeconds: 5
+            failureThreshold: 72   # up to 6 minutes to start
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 80
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 80
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
           ports:
             - containerPort: 80
               protocol: TCP
           env:
+            - name: MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED   # /actuator/health/liveness and /readiness
+              value: "true"
             - name: SPRING_PROFILES_ACTIVE
               value: k8s
             # azp guard: enforcing (2026-11-30, after report-only showed no unexpected clients). "false" = log only.

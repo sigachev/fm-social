@@ -34,6 +34,8 @@ public class SecurityConfig {
 
     private static final String[] PUBLIC_PATHS = {
             "/actuator/health",
+            "/actuator/health/liveness",   // Kubernetes probes
+            "/actuator/health/readiness",
             "/actuator/info",
             "/v3/api-docs/**",
             "/swagger-ui/**",

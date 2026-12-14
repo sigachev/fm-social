@@ -83,7 +83,7 @@ pipeline {
                     sh "sed -i 's#${REPOSITORY_URI}/${DOCKER_IMAGE}:latest#${REPOSITORY_URI}/${DOCKER_IMAGE}:${IMAGE_TAG}#g' k8s/*.yaml"
                     sh 'kubectl apply -f k8s/ -n dev'
                     // The new image tag in the manifest triggers the rollout; wait for it so a failed deploy fails the build.
-                    sh "kubectl rollout status deployment/${env.DEPLOYMENT_NAME} -n dev --timeout=5m"
+                    sh "kubectl rollout status deployment/${env.DEPLOYMENT_NAME} -n dev --timeout=8m"
                     echo "Deployed ${REPOSITORY_URI}/${DOCKER_IMAGE}:${IMAGE_TAG}. Roll back: kubectl rollout undo deployment/${env.DEPLOYMENT_NAME} -n dev"
                 }
             }

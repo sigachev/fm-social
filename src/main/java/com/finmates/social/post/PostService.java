@@ -65,6 +65,10 @@ public class PostService {
     @Value("${finmates.edit-window-minutes}")
     private int editWindowMinutes;
 
+    /** Share cards on posts (optional so slice tests can skip it; without it a post can't carry a card). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.finmates.social.client.ShareCardClient shareCards;
+
     /** Mentions in posts (optional so slice tests can skip it). */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.finmates.social.notification.SocialNotifier socialNotifier;
@@ -92,6 +96,12 @@ public class PostService {
     @Transactional
     public PostResponse createPost(Long authorId, String authorUsername, PostCreateRequest req) {
         List<String> pendingKeys = req.getMediaKeys() != null ? req.getMediaKeys() : List.of();
+        PostVisibility visibility = req.getVisibility() != null ? req.getVisibility() : PostVisibility.PUBLIC;
+        String cardCode = checkCard(req.getCardCode(), authorUsername, visibility);
+        String content = req.getContent() == null ? "" : req.getContent().strip();
+        if (content.isEmpty() && cardCode == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Content must not be blank");
+        }
 
         // Step 1 & 2: Validate ownership and existence before touching the DB
         for (String key : pendingKeys) {
@@ -106,9 +116,10 @@ public class PostService {
         Post post = new Post();
         post.setAuthorId(authorId);
         post.setAuthorUsername(authorUsername);
-        post.setContent(req.getContent());
+        post.setContent(content);
         post.setMediaKeys(new ArrayList<>());
-        post.setVisibility(req.getVisibility() != null ? req.getVisibility() : PostVisibility.PUBLIC);
+        post.setVisibility(visibility);
+        post.setCardCode(cardCode);
         post = postRepository.save(post);
 
         // Steps 4–9: Promote pending keys to final paths
@@ -146,6 +157,29 @@ public class PostService {
 
         if (socialNotifier != null) socialNotifier.postCreated(post);
         return toResponse(post);
+    }
+
+    /**
+     * The card a new post carries: it must be the author's own, not revoked, and no more public than the post (a
+     * mates-only card can't go in an Everyone post). Null when none was given.
+     */
+    String checkCard(String code, String authorUsername, PostVisibility visibility) {
+        if (code == null || code.isBlank()) return null;
+        if (shareCards == null) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Cards can't be attached right now");
+        com.finmates.social.client.ShareCardClient.CardInfo card;
+        try {
+            card = shareCards.card(code).orElse(null);
+        } catch (com.finmates.social.client.ShareCardClient.Unavailable e) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Cards can't be attached right now. Try again in a minute.");
+        }
+        if (card == null || authorUsername == null || !authorUsername.equalsIgnoreCase(card.ownerUsername())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That isn't one of your shared cards.");
+        }
+        if ("MATES".equals(card.visibility()) && visibility == PostVisibility.PUBLIC) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "This card is for your mates only. Post it to Mates, or share it with everyone first.");
+        }
+        return card.code();
     }
 
     public PostResponse getPost(Long id) {
@@ -331,7 +365,8 @@ public class PostService {
                 post.getUpdatedAt(),
                 post.getRemovedAt(),
                 post.getRemovalReason(),
-                post.getRemovedBy()
+                post.getRemovedBy(),
+                post.getCardCode()
         );
     }
 

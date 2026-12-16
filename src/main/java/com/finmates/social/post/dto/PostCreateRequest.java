@@ -15,7 +15,7 @@ import java.util.List;
 @NoArgsConstructor
 public class PostCreateRequest {
 
-    @NotBlank(message = "Content must not be blank")
+    /** May be empty when the post carries a card. */
     @Size(max = 1200, message = "Content must not exceed 1200 characters")
     private String content;
 
@@ -23,4 +23,8 @@ public class PostCreateRequest {
     private List<@NotBlank @Size(max = 255) String> mediaKeys = new ArrayList<>();
 
     private PostVisibility visibility = PostVisibility.PUBLIC;
+
+    /** A share card of the author's (fm-messaging), shown under the text. */
+    @jakarta.validation.constraints.Pattern(regexp = "^[A-Za-z0-9]{6,12}$", message = "Invalid card")
+    private String cardCode;
 }

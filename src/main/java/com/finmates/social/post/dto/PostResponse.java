@@ -30,5 +30,7 @@ public record PostResponse(
         OffsetDateTime updatedAt,
         OffsetDateTime removedAt,
         String removalReason,
-        Long removedBy
+        Long removedBy,
+        /** Share card under the text (load it from fm-messaging as the viewer), or null. */
+        String cardCode
 ) {}

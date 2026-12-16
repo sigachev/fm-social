@@ -59,6 +59,7 @@ finmates:
     main-url: http://main
     crypto-url: http://crypto
     uniswap-url: http://uniswap
+    messaging-url: http://messaging
   internal:
     shared-secret: ${INTERNAL_SHARED_SECRET}
   feed:

@@ -35,6 +35,7 @@ finmates:
     main-url: http://localhost:8081
     crypto-url: http://localhost:8087
     uniswap-url: http://localhost:8094
+    messaging-url: http://localhost:8093
   internal:
     shared-secret: ${INTERNAL_SHARED_SECRET:dev-local-secret}
   feed:

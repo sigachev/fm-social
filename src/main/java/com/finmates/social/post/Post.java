@@ -37,6 +37,10 @@ public class Post {
     private List<String> mediaKeys = new ArrayList<>();
 
     @Enumerated(EnumType.STRING)
+    /** fm-messaging share card shown under the text (Post.cardCode), or null. */
+    @Column(name = "card_code", length = 12)
+    private String cardCode;
+
     @Column(name = "status", nullable = false, length = 20)
     private PostStatus status = PostStatus.ACTIVE;
 

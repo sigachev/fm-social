@@ -915,3 +915,10 @@ version anyway (e.g. dropping a table nothing reads) says so with a line `-- bre
 The build no longer uses `-DskipTests`: a failing test (including `BeanConstructorsTest`) stops the image from being
 built. `FmSocialApplicationTests` and `CommentRepositoryMentionsTest` are skipped there (they need the live database and
 Docker). Keep the rest of the test suite free of live-database and Docker dependencies.
+
+## Posts with a share card (2026-12-16)
+
+V26 `posts.card_code`. `POST /api/posts` takes `cardCode` (6-12 letters/digits); content may then be empty. fm-social
+asks fm-messaging (`ShareCardClient`, `GET /api/internal/share-cards/{code}`, `finmates.services.messaging-url`) that the
+card exists and belongs to the author; a MATES card can't go into a PUBLIC post. fm-messaging down = 503 (no unchecked
+card is ever attached). `PostResponse.cardCode`; the feed draws the card. Test: `PostCardTest`.

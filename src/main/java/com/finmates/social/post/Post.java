@@ -36,11 +36,11 @@ public class Post {
     @Column(name = "media_keys", columnDefinition = "jsonb", nullable = false)
     private List<String> mediaKeys = new ArrayList<>();
 
-    @Enumerated(EnumType.STRING)
-    /** fm-messaging share card shown under the text (Post.cardCode), or null. */
+    /** fm-messaging share card shown under the text, or null. */
     @Column(name = "card_code", length = 12)
     private String cardCode;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     private PostStatus status = PostStatus.ACTIVE;
 

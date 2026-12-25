@@ -37,7 +37,8 @@ public class NotificationService {
             "MAIL", java.util.Set.of("MAIL_NEW"),
             "PRICE_ALERTS", java.util.Set.of("PRICE_ALERT"),
             "LIQUIDITY", java.util.Set.of("LP_NEAR_EDGE", "LP_OUT_OF_RANGE", "LP_BACK_IN_RANGE",
-                    "LP_REBALANCE_READY", "LP_REBALANCED", "LP_REBALANCE_FAILED"),
+                    "LP_REBALANCE_READY", "LP_REBALANCED", "LP_REBALANCE_FAILED",
+                    "CART_TARGET", "CART_STOP", "CART_ENDED", "CART_CLOSED"),
             "DIGEST", java.util.Set.of("DIGEST"),
             "REPLIES", java.util.Set.of("COMMENT_REPLY", "COMMENT_ON_POST", "MENTION", "PORTFOLIO_NOTE"),
             "REACTIONS", java.util.Set.of("REACTION"));

@@ -22,7 +22,7 @@ class PostCardTest {
 
     @BeforeEach
     void setUp() {
-        posts = new PostService(null, null, null, null, null, null, null, null, null);
+        posts = new PostService(null, null, null, null, null, null, null, null, null, null);
         cards = mock(ShareCardClient.class);
         ReflectionTestUtils.setField(posts, "shareCards", cards);
         when(cards.card("open1234")).thenReturn(Optional.of(new ShareCardClient.CardInfo("open1234", "TOKEN", "alice", 1L, "PUBLIC", "ETH")));

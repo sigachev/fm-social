@@ -54,7 +54,8 @@ public class PostController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get post by ID")
+    @PreAuthorize("permitAll()")
+    @Operation(summary = "Get post by ID (guests: Everyone posts from open, verified accounts)")
     @ApiResponse(responseCode = "200", description = "Post found")
     @ApiResponse(responseCode = "404", description = "Post not found")
     public PostResponse getPost(@PathVariable Long id) {
@@ -139,6 +140,7 @@ public class PostController {
     }
 
     @GetMapping("/user/{userId}")
+    @PreAuthorize("permitAll()")
     @Operation(summary = "List active posts by a user (cursor-based, same shape as /api/feed)")
     @ApiResponse(responseCode = "200", description = "Feed-shaped response: { posts, nextCursor, hasMore }")
     @ApiResponse(responseCode = "403", description = "Target profile is private and viewer is not a mate")
@@ -146,7 +148,7 @@ public class PostController {
             @PathVariable Long userId,
             @RequestParam(required = false) Long cursor,
             @RequestParam(defaultValue = "20") int limit) {
-        Long viewerId = authenticatedUser.currentUserId();
+        Long viewerId = authenticatedUser.currentUserIdOrNull();
         limit = Math.max(1, Math.min(limit, 50));
         return postService.getUserPostsFeed(userId, cursor, limit, viewerId);
     }

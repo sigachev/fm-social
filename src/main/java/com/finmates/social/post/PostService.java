@@ -53,6 +53,7 @@ public class PostService {
     private RedisTemplate<String, String> redisTemplate;
     private final ObjectMapper objectMapper;
     private final com.finmates.social.access.AudienceService audience;
+    private final com.finmates.social.client.UserLookupCache users;
 
     /** Short-lived cache: avoids a profile DB hit per post during feed / profile renders. */
     private final Cache<Long, AuthorInfo> authorCache = Caffeine.newBuilder()
@@ -60,7 +61,7 @@ public class PostService {
             .maximumSize(1_000)
             .build();
 
-    private record AuthorInfo(String displayName, String avatarUrl) {}
+    private record AuthorInfo(String displayName, String avatarUrl, boolean searchEngines) {}
 
     @Value("${finmates.edit-window-minutes}")
     private int editWindowMinutes;
@@ -81,8 +82,10 @@ public class PostService {
                        FollowRepository followRepository,
                        BlockRepository blockRepository,
                        ObjectMapper objectMapper,
-                       com.finmates.social.access.AudienceService audience) {
+                       com.finmates.social.access.AudienceService audience,
+                       com.finmates.social.client.UserLookupCache users) {
         this.audience = audience;
+        this.users = users;
         this.postRepository = postRepository;
         this.postEditRepository = postEditRepository;
         this.s3Service = s3Service;
@@ -189,10 +192,20 @@ public class PostService {
     /** A post as {@code viewerId} may see it (null = signed out); 404 when they can't, so nothing leaks. */
     public PostResponse getPost(Long id, Long viewerId) {
         Post post = postRepository.findById(id).orElse(null);
-        if (post == null || !audience.viewer(viewerId).canSee(post)) {
+        if (post == null || !audience.viewer(viewerId).canSee(post) || (viewerId == null && !openToGuests(post.getAuthorId()))) {
             throw new ResourceNotFoundException("Post not found: " + id);
         }
         return toResponse(post);
+    }
+
+    /**
+     * Guests read posts only from verified, active accounts, like public profiles. finmates-main not answering is a 503,
+     * not a 404: a search engine drops a page on a 404.
+     */
+    private boolean openToGuests(Long authorId) {
+        var author = users.getByUserId(authorId).orElseThrow(() -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                "Posts can't be loaded right now. Try again in a minute."));
+        return author.emailVerified() && author.isActive();
     }
 
     /** The post entity when {@code viewerId} may see it; for comments, reactions and internal callers. */
@@ -264,7 +277,7 @@ public class PostService {
     /** Returns user posts in FeedResponse shape (cursor-based) — used by the public endpoint. */
     public FeedResponse getUserPostsFeed(Long userId, Long cursor, int limit, Long viewerId) {
         var viewer = audience.viewer(viewerId);
-        if (!viewer.canSeeAccount(userId)) {
+        if (!viewer.canSeeAccount(userId) || (viewerId == null && !openToGuests(userId))) {
             throw new com.finmates.social.common.exception.ForbiddenActionException("This profile isn't visible to you");
         }
         int fetchSize = limit + 1;
@@ -323,9 +336,9 @@ public class PostService {
                             String avatarUrl = p.getAvatarKey() != null
                                     ? s3Service.createPresignedGet(p.getAvatarKey())
                                     : p.getProfileImageUrl();   // OAuth avatar URL or null
-                            return new AuthorInfo(p.getDisplayName(), avatarUrl);
+                            return new AuthorInfo(p.getDisplayName(), avatarUrl, p.isSearchEngines() && !p.isPrivate());
                         })
-                        .orElse(new AuthorInfo(null, null))
+                        .orElse(new AuthorInfo(null, null, false))
         );
     }
 
@@ -366,7 +379,8 @@ public class PostService {
                 post.getRemovedAt(),
                 post.getRemovalReason(),
                 post.getRemovedBy(),
-                post.getCardCode()
+                post.getCardCode(),
+                author.searchEngines() && post.getVisibility() == PostVisibility.PUBLIC
         );
     }
 

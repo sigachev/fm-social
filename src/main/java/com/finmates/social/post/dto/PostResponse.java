@@ -32,5 +32,7 @@ public record PostResponse(
         String removalReason,
         Long removedBy,
         /** Share card under the text (load it from fm-messaging as the viewer), or null. */
-        String cardCode
+        String cardCode,
+        /** Search engines may list it: an Everyone post from an open account whose owner allows it (Settings, Privacy). */
+        boolean searchEngines
 ) {}

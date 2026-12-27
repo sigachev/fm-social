@@ -245,4 +245,65 @@ class SocialRulesTest {
         assertThat(reactions.mine(BOB, ReactionTargetType.POST, ReactionType.FIRE, List.of(1L))).isEmpty();
         assertThat(reactions.mine(BOB, ReactionTargetType.POST, ReactionType.FIRE, List.of())).isEmpty();
     }
+
+    void account(long id, boolean verified, boolean active) {
+        when(users.getByUserId(id)).thenReturn(java.util.Optional.of(new UserLookupCache.UserSummary(id, "u" + id, verified, active)));
+    }
+
+    List<String> guestFeed(long author) {
+        return posts.getUserPostsFeed(author, null, 20, null).posts().stream().map(PostResponse::content).toList();
+    }
+
+    @Test
+    void guestsReadOnlyEveryonePosts() {
+        account(ANN, true, true);
+        sql.update("INSERT INTO posts (author_id, content, visibility, status) VALUES (1, 'mates', 'MATES', 'ACTIVE'), "
+                + "(1, 'me', 'PRIVATE', 'ACTIVE'), (1, 'gone', 'PUBLIC', 'REMOVED')");   // posts 2 to 4
+        assertThat(posts.getPost(1L, null).content()).isEqualTo("hello");
+        for (long id = 2; id <= 4; id++) {
+            long hidden = id;
+            assertThatThrownBy(() -> posts.getPost(hidden, null)).isInstanceOf(ResourceNotFoundException.class);
+        }
+        assertThat(guestFeed(ANN)).containsExactly("hello");
+    }
+
+    @Test
+    void guestsReadNothingFromPrivateHiddenOrUnverifiedAccounts() {
+        account(ANN, true, true);
+        for (String closed : List.of("is_private = TRUE", "profile_visibility = 'MATES'", "profile_visibility = 'PRIVATE'")) {
+            sql.update("UPDATE profiles SET is_private = FALSE, profile_visibility = 'PUBLIC' WHERE user_id = 1");
+            sql.update("UPDATE profiles SET " + closed + " WHERE user_id = 1");
+            assertThatThrownBy(() -> posts.getPost(1L, null)).as(closed).isInstanceOf(ResourceNotFoundException.class);
+            assertThatThrownBy(() -> guestFeed(ANN)).as(closed).isInstanceOf(ForbiddenActionException.class);
+        }
+        sql.update("UPDATE profiles SET is_private = FALSE, profile_visibility = 'PUBLIC' WHERE user_id = 1");
+        account(ANN, false, true);
+        assertThatThrownBy(() -> posts.getPost(1L, null)).isInstanceOf(ResourceNotFoundException.class);
+        assertThatThrownBy(() -> guestFeed(ANN)).isInstanceOf(ForbiddenActionException.class);
+        account(ANN, true, false);
+        assertThatThrownBy(() -> posts.getPost(1L, null)).isInstanceOf(ResourceNotFoundException.class);
+        assertThat(posts.getPost(1L, BOB).content()).isEqualTo("hello");   // members: as before
+    }
+
+    @Test
+    void guestsGetTryAgainWhenAccountsCantBeChecked() {
+        when(users.getByUserId(ANN)).thenReturn(java.util.Optional.empty());
+        assertThatThrownBy(() -> posts.getPost(1L, null)).hasMessageContaining("503");
+    }
+
+    @Test
+    void searchEnginesMayListAPostOnlyWhenItsAuthorAllowsIt() {
+        sql.update("INSERT INTO posts (author_id, content, visibility) VALUES (1, 'mates', 'MATES'), (2, 'bob', 'PUBLIC')");
+        sql.update("UPDATE profiles SET search_engines = FALSE WHERE user_id = 2");
+        // Straight from the row: author details are cached for 30 seconds across these tests.
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+                org.springframework.test.util.ReflectionTestUtils.getField(target(posts), "authorCache"), "invalidateAll");
+        assertThat(posts.getPost(1L, ANN).searchEngines()).isTrue();
+        assertThat(posts.getPost(2L, ANN).searchEngines()).isFalse();
+        assertThat(posts.getPost(3L, ANN).searchEngines()).isFalse();
+    }
+
+    static Object target(Object bean) {
+        return org.springframework.test.util.AopTestUtils.getUltimateTargetObject(bean);
+    }
 }

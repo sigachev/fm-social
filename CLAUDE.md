@@ -935,3 +935,12 @@ card is ever attached). `PostResponse.cardCode`; the feed draws the card. Test: 
 - Public profile: `stats.postsCount` counts only posts this viewer can open; `followRequested` (waiting on a private
   account); `canMessage` ("who can message you" allows this viewer).
 - Test: `SocialRulesTest` (embedded PostgreSQL).
+
+## Guests can read posts (2026-12-26)
+
+- `GET /api/posts/{id}` and `GET /api/posts/user/{userId}` are open without a token (GET only in SecurityConfig, plus
+  `permitAll()` on the methods). Guests get only what `Viewer.canSee` allows signed out (Everyone posts from open accounts)
+  and only from verified, active accounts (`PostService.openToGuests`, as for public profiles); finmates-main down = 503.
+- Comments and reactions still need a sign-in; `commentCount` is on the post.
+- `PostResponse.searchEngines`: search engines may list the post (Everyone post, open account, `profiles.search_engines` on).
+- Tests: `GuestPostAccessTest`, `SocialRulesTest`.

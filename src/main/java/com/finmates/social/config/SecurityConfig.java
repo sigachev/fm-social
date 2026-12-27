@@ -245,6 +245,8 @@ public class SecurityConfig {
                 // no fresh authentication; let it through instead of failing a committed response.
                 .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ASYNC, jakarta.servlet.DispatcherType.ERROR).permitAll()
                 .requestMatchers(PUBLIC_PATHS).permitAll()
+                // Reading posts; PostService shows guests only what is open to everyone. Writing still needs a token.
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/posts/*", "/api/posts/user/*").permitAll()
                 .anyRequest().authenticated()
             )
             .oauth2ResourceServer(oauth2 -> oauth2

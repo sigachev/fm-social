@@ -194,7 +194,7 @@ class DiscussionServiceTest {
     @DisplayName("anonymous viewer → yourNetwork is 0, no follow lookup, other counts still computed")
     void getCountsForSymbol_anonViewer_yourNetworkIsZero() {
         when(postRepository.countByCashtagGlobal(anyString())).thenReturn(7L);
-        when(commentRepository.countActiveByAssetSymbol("ETH")).thenReturn(3L);
+        when(commentRepository.countActiveByAssetSymbol(eq("ETH"), any())).thenReturn(3L);
         when(commentRepository.countMentionsForSymbol("ETH")).thenReturn(2L);
 
         DiscussionCounts counts = service.getCountsForSymbol("ETH", null);
@@ -240,7 +240,7 @@ class DiscussionServiceTest {
 
         // platform uses the pattern; comments/mentions use the uppercased symbol.
         verify(postRepository).countByCashtagGlobal(eq("%$eth%"));
-        verify(commentRepository).countActiveByAssetSymbol(eq("ETH"));
+        verify(commentRepository).countActiveByAssetSymbol(eq("ETH"), any());
         verify(commentRepository).countMentionsForSymbol(eq("ETH"));
     }
 

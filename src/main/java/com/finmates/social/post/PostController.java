@@ -147,7 +147,7 @@ public class PostController {
             @RequestParam(required = false) Long cursor,
             @RequestParam(defaultValue = "20") int limit) {
         Long viewerId = authenticatedUser.currentUserId();
-        limit = Math.min(limit, 50);
+        limit = Math.max(1, Math.min(limit, 50));
         return postService.getUserPostsFeed(userId, cursor, limit, viewerId);
     }
 }

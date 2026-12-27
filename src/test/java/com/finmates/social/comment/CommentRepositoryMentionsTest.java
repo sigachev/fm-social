@@ -227,7 +227,7 @@ class CommentRepositoryMentionsTest {
         seedAssetCommentWithStatus("a", "review",      ETH, List.of(), CommentStatus.UNDER_REVIEW);
         seedAssetCommentWithStatus("a", "active too",  ETH, List.of(), CommentStatus.ACTIVE);
 
-        assertThat(commentRepository.countActiveByAssetSymbol(ETH)).isEqualTo(2L);
+        assertThat(commentRepository.countActiveByAssetSymbol(ETH, null)).isEqualTo(2L);
     }
 
     @Test
@@ -244,7 +244,7 @@ class CommentRepositoryMentionsTest {
         // 1 top-level + 2 replies = 3. Counts the flat volume to match the
         // list endpoint, which returns top-level and replies as siblings.
         // FE groups by parentId client-side for nested display.
-        assertThat(commentRepository.countActiveByAssetSymbol(BTC)).isEqualTo(3L);
+        assertThat(commentRepository.countActiveByAssetSymbol(BTC, null)).isEqualTo(3L);
     }
 
     @Test
@@ -254,9 +254,9 @@ class CommentRepositoryMentionsTest {
         seedAssetComment("a", "on eth", ETH, List.of());
         seedAssetComment("a", "on btc", BTC, List.of());
 
-        assertThat(commentRepository.countActiveByAssetSymbol(ETH)).isEqualTo(2L);
-        assertThat(commentRepository.countActiveByAssetSymbol(BTC)).isEqualTo(1L);
-        assertThat(commentRepository.countActiveByAssetSymbol("SOL")).isZero();
+        assertThat(commentRepository.countActiveByAssetSymbol(ETH, null)).isEqualTo(2L);
+        assertThat(commentRepository.countActiveByAssetSymbol(BTC, null)).isEqualTo(1L);
+        assertThat(commentRepository.countActiveByAssetSymbol("SOL", null)).isZero();
     }
 
     // ── index usage ──────────────────────────────────────────────────────────

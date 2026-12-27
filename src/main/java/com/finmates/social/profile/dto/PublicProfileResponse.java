@@ -30,7 +30,11 @@ public record PublicProfileResponse(
         /** Up to 3 of them, for the "mates of you both" line. */
         java.util.List<ProfileSummaryResponse> mutualMates,
         /** False when the owner asked search engines not to index this page (the page sets noindex). */
-        boolean searchEngines
+        boolean searchEngines,
+        /** The viewer asked to follow this private account and is waiting for an answer. */
+        boolean followRequested,
+        /** "Who can message you" lets the viewer start a conversation (guests: true unless it's No one). */
+        boolean canMessage
 ) {
     public record Stats(long postsCount, long followersCount, long followingCount) {}
 }

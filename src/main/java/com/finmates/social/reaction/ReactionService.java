@@ -62,6 +62,13 @@ public class ReactionService {
         }
     }
 
+    /** Which of these the viewer reacted to: one request for a whole page of posts or comments. Only their own reactions. */
+    @Transactional(readOnly = true)
+    public List<Long> mine(Long userId, ReactionTargetType targetType, ReactionType reactionType, List<Long> targetIds) {
+        if (targetIds == null || targetIds.isEmpty()) return List.of();
+        return reactionRepository.findMine(userId, targetType, reactionType, targetIds.stream().distinct().limit(200).toList());
+    }
+
     @Transactional(readOnly = true)
     public ReactionAggregateResponse getAggregates(ReactionTargetType targetType, Long targetId, Long viewerId) {
         requireCanSee(viewerId, targetType, targetId);
@@ -98,7 +105,8 @@ public class ReactionService {
         if (type == ReactionTargetType.POST) {
             comments.requireCanSee(viewerId, com.finmates.social.comment.CommentTargetType.POST, targetId);
         } else if (type == ReactionTargetType.COMMENT) {
-            var c = targetId == null ? null : commentRepository.findById(targetId).orElse(null);
+            var c = targetId == null ? null : commentRepository.findById(targetId)
+                    .filter(x -> x.getStatus() == com.finmates.social.comment.CommentStatus.ACTIVE).orElse(null);
             if (c == null) throw new com.finmates.social.common.exception.ResourceNotFoundException("Not found");
             comments.requireCanSee(viewerId, c.getTargetType(), c.getTargetId());
         }

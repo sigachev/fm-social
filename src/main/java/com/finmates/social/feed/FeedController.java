@@ -102,6 +102,8 @@ public class FeedController {
             if (post == null) continue;  // deleted post, skip
             // Removed, blocked, or outside the post's audience now (people unfollow; posts go mates-only).
             if (!viewer.canSee(post)) continue;
+            // Unfollowed since: their posts are still in the stored feed (following again brings them back).
+            if (!viewer.isOwner(post.getAuthorId()) && !viewer.follows(post.getAuthorId())) continue;
             if (mates != null && !mates.contains(post.getAuthorId())) continue;
 
             responses.add(postService.toPublicResponse(post));

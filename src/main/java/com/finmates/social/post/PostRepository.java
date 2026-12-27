@@ -33,7 +33,7 @@ public interface PostRepository extends JpaRepository<Post, Long> {
             + "ORDER BY p.id DESC")
     List<Post> findPublicBeforeCursor(@Param("cursor") Long cursor, Pageable pageable);
 
-    long countByAuthorIdAndStatus(Long authorId, PostStatus status);
+    long countByAuthorIdAndStatusAndVisibilityIn(Long authorId, PostStatus status, Collection<PostVisibility> visibility);
 
     @Modifying
     @Query("UPDATE Post p SET p.commentCount = p.commentCount + :delta WHERE p.id = :id")

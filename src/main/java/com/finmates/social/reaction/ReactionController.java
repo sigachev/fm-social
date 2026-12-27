@@ -34,6 +34,14 @@ public class ReactionController {
         return reactionService.toggleReaction(userId, req);
     }
 
+    @GetMapping("/mine")
+    @Operation(summary = "Which of these posts or comments (at most 200 ids) you reacted to with this reaction")
+    public java.util.List<Long> mine(@RequestParam ReactionTargetType targetType,
+                                     @RequestParam(defaultValue = "FIRE") ReactionType reactionType,
+                                     @RequestParam java.util.List<Long> ids) {
+        return reactionService.mine(authenticatedUser.currentUserId(), targetType, reactionType, ids);
+    }
+
     @GetMapping("/post/{postId}")
     @Operation(summary = "Get aggregated reaction counts for a post")
     @ApiResponse(responseCode = "200", description = "Reaction counts by type")

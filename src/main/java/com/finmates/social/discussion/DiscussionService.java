@@ -114,7 +114,7 @@ public class DiscussionService {
         // Counts top-level + replies, matching the flat list endpoint.
         // Deliberately different from mentions (which counts threads only) —
         // see CommentRepository.countActiveByAssetSymbol javadoc.
-        long comments = commentRepository.countActiveByAssetSymbol(normalized);
+        long comments = commentRepository.countActiveByAssetSymbol(normalized, viewerUserIdOrNull);
         long mentions = commentRepository.countMentionsForSymbol(normalized);
         // News count: see DiscussionCounts javadoc — null is the v1 contract.
         Long news = null;

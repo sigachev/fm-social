@@ -944,3 +944,12 @@ card is ever attached). `PostResponse.cardCode`; the feed draws the card. Test: 
 - Comments and reactions still need a sign-in; `commentCount` is on the post.
 - `PostResponse.searchEngines`: search engines may list the post (Everyone post, open account, `profiles.search_engines` on).
 - Tests: `GuestPostAccessTest`, `SocialRulesTest`.
+
+## A person's data: copy and erase (2026-12-27)
+
+Package `userdata`. finmates-main asks for a data copy (`POST /api/internal/user-data/export`) and, when an account is deleted, for the erase
+(`/erase`); `/account` passes on a new time zone or email. X-Internal-Secret, checked in the controller. The tables are in `UserDataTables`.
+- **A new table with user data must be added there** (export and erase). `UserDataTest` fails until it is.
+- `UserDataStore` and `UserDataController` are copies of finmates-main `docs/user-data`: change them there and copy.
+- Erasing twice must be harmless: finmates-main asks again until every service has answered.
+- Replies by other people survive under an emptied comment (author 0). Reports stay without who sent them. Photos are deleted first and must succeed.

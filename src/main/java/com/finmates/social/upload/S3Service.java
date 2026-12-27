@@ -153,6 +153,11 @@ public class S3Service {
         }
     }
 
+    /** Deletes an object and says so when it couldn't: account deletion must not lose track of a file. */
+    public void deleteOrThrow(String s3Key) {
+        s3Client.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(s3Key).build());
+    }
+
     /**
      * Validates that a pending S3 key was uploaded by this user to this folder.
      * Expected prefix: {expectedFolder}/_pending/user{userId}/

@@ -922,3 +922,16 @@ V26 `posts.card_code`. `POST /api/posts` takes `cardCode` (6-12 letters/digits);
 asks fm-messaging (`ShareCardClient`, `GET /api/internal/share-cards/{code}`, `finmates.services.messaging-url`) that the
 card exists and belongs to the author; a MATES card can't go into a PUBLIC post. fm-messaging down = 503 (no unchecked
 card is ever attached). `PostResponse.cardCode`; the feed draws the card. Test: `PostCardTest`.
+
+## Comments, counts and profile fields (2026-12-26)
+
+- `posts.comment_count` = visible comments. Only `CommentService.countOnPost` changes it (create, first delete, moderator
+  removal and restore). V27 repaired the old numbers.
+- Removed posts and comments can't be edited, answered or liked (404).
+- Comment lists and the token page's Comments count leave out people blocked either way (in the query, so paging totals
+  are right); you can't answer them either. Mentions are still unfiltered.
+- `/api/feed` leaves out people you no longer follow (their posts stay in the stored feed and return on a new follow).
+- `GET /api/reactions/mine?targetType&reactionType=FIRE&ids=` (at most 200 ids): which of these you reacted to.
+- Public profile: `stats.postsCount` counts only posts this viewer can open; `followRequested` (waiting on a private
+  account); `canMessage` ("who can message you" allows this viewer).
+- Test: `SocialRulesTest` (embedded PostgreSQL).

@@ -12,7 +12,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -74,8 +73,7 @@ public class CommentController {
             @PathVariable Long postId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        size = Math.min(size, 100);
-        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        Pageable pageable = page(page, size);
         return commentService.getCommentsByPost(postId, pageable, authenticatedUser.currentUserIdOrNull());
     }
 
@@ -85,8 +83,7 @@ public class CommentController {
             @PathVariable Long userId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        size = Math.min(size, 100);
-        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        Pageable pageable = page(page, size);
         return commentService.getCommentsByPortfolio(userId, pageable, authenticatedUser.currentUserIdOrNull());
     }
 
@@ -96,8 +93,12 @@ public class CommentController {
             @PathVariable String symbol,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        size = Math.min(size, 100);
-        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
-        return commentService.getCommentsByAsset(symbol, pageable);
+        Pageable pageable = page(page, size);
+        return commentService.getCommentsByAsset(symbol, pageable, authenticatedUser.currentUserIdOrNull());
+    }
+
+    /** Newest first (the queries order); a page or size out of range is brought back in range instead of failing. */
+    private static Pageable page(int page, int size) {
+        return PageRequest.of(Math.max(page, 0), Math.max(1, Math.min(size, 100)));
     }
 }

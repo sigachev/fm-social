@@ -207,7 +207,7 @@ public class PostService {
 
     @Transactional
     public PostResponse updatePost(Long id, Long currentUserId, PostUpdateRequest req) {
-        Post post = findPost(id);
+        Post post = findActivePost(id);
         checkOwnership(post.getAuthorId(), currentUserId, "edit", "post");
         checkEditWindow(post.getCreatedAt(), "Posts");
 

@@ -11,14 +11,23 @@ import java.util.List;
 
 public interface CommentRepository extends JpaRepository<Comment, Long> {
 
-    @Query("SELECT c FROM Comment c WHERE c.targetType = 'POST' AND c.targetId = :targetId AND c.status = 'ACTIVE' ORDER BY c.createdAt DESC")
-    Page<Comment> findActiveByPostId(@Param("targetId") Long targetId, Pageable pageable);
+    // The lists leave out comments by people the viewer blocked, or who blocked the viewer (viewerId null = signed out,
+    // nothing left out).
 
-    @Query("SELECT c FROM Comment c WHERE c.targetType = 'PORTFOLIO' AND c.targetId = :targetId AND c.status = 'ACTIVE' ORDER BY c.createdAt DESC")
-    Page<Comment> findActiveByPortfolioOwnerId(@Param("targetId") Long targetId, Pageable pageable);
+    @Query("SELECT c FROM Comment c WHERE c.targetType = 'POST' AND c.targetId = :targetId AND c.status = 'ACTIVE' "
+            + "AND NOT EXISTS (SELECT 1 FROM Block b WHERE (b.blockerId = :viewerId AND b.blockedId = c.authorId) "
+            + "OR (b.blockerId = c.authorId AND b.blockedId = :viewerId)) ORDER BY c.createdAt DESC, c.id DESC")
+    Page<Comment> findActiveByPostId(@Param("targetId") Long targetId, @Param("viewerId") Long viewerId, Pageable pageable);
 
-    @Query("SELECT c FROM Comment c WHERE c.targetType = 'ASSET' AND c.targetSymbol = :symbol AND c.status = 'ACTIVE' ORDER BY c.createdAt DESC")
-    Page<Comment> findActiveByAssetSymbol(@Param("symbol") String symbol, Pageable pageable);
+    @Query("SELECT c FROM Comment c WHERE c.targetType = 'PORTFOLIO' AND c.targetId = :targetId AND c.status = 'ACTIVE' "
+            + "AND NOT EXISTS (SELECT 1 FROM Block b WHERE (b.blockerId = :viewerId AND b.blockedId = c.authorId) "
+            + "OR (b.blockerId = c.authorId AND b.blockedId = :viewerId)) ORDER BY c.createdAt DESC, c.id DESC")
+    Page<Comment> findActiveByPortfolioOwnerId(@Param("targetId") Long targetId, @Param("viewerId") Long viewerId, Pageable pageable);
+
+    @Query("SELECT c FROM Comment c WHERE c.targetType = 'ASSET' AND c.targetSymbol = :symbol AND c.status = 'ACTIVE' "
+            + "AND NOT EXISTS (SELECT 1 FROM Block b WHERE (b.blockerId = :viewerId AND b.blockedId = c.authorId) "
+            + "OR (b.blockerId = c.authorId AND b.blockedId = :viewerId)) ORDER BY c.createdAt DESC, c.id DESC")
+    Page<Comment> findActiveByAssetSymbol(@Param("symbol") String symbol, @Param("viewerId") Long viewerId, Pageable pageable);
 
     @Modifying
     @Query("UPDATE Comment c SET c.reactionCount = c.reactionCount + :delta WHERE c.id = :id")
@@ -135,6 +144,8 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
         WHERE c.targetType = 'ASSET'
           AND c.targetSymbol = :symbol
           AND c.status = 'ACTIVE'
+          AND NOT EXISTS (SELECT 1 FROM Block b WHERE (b.blockerId = :viewerId AND b.blockedId = c.authorId)
+                          OR (b.blockerId = c.authorId AND b.blockedId = :viewerId))
         """)
-    long countActiveByAssetSymbol(@Param("symbol") String symbol);
+    long countActiveByAssetSymbol(@Param("symbol") String symbol, @Param("viewerId") Long viewerId);
 }

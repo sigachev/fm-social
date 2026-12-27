@@ -52,11 +52,15 @@ public class CommentService {
         // A reply stays on its parent's post, portfolio or token: it can't be used to write somewhere else.
         if (req.getParentId() != null) {
             Comment parent = commentRepository.findById(req.getParentId())
+                    .filter(p -> p.getStatus() == CommentStatus.ACTIVE)
                     .orElseThrow(() -> new ResourceNotFoundException("Comment not found: " + req.getParentId()));
             if (parent.getTargetType() != req.getTargetType() || !java.util.Objects.equals(parent.getTargetId(), req.getTargetId())
                     || !java.util.Objects.equals(parent.getTargetSymbol(), req.getTargetSymbol() == null ? null : req.getTargetSymbol().toUpperCase())) {
                 throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,
                         "A reply must be on the same post, portfolio or token as the comment it answers");
+            }
+            if (audience.viewer(authorId).blockedWith(parent.getAuthorId())) {
+                throw new ForbiddenActionException("You can't reply to this person");
             }
         }
         requireCanSee(authorId, req.getTargetType(), req.getTargetId());
@@ -76,10 +80,7 @@ public class CommentService {
 
         Comment saved = commentRepository.save(comment);
 
-        // Increment post comment_count
-        if (req.getTargetType() == CommentTargetType.POST && req.getTargetId() != null) {
-            postRepository.adjustCommentCount(req.getTargetId(), 1);
-        }
+        countOnPost(saved, 1);
         if (socialNotifier != null) socialNotifier.commentCreated(saved);
 
         return toResponse(saved);
@@ -133,7 +134,7 @@ public class CommentService {
 
     @Transactional
     public CommentResponse updateComment(Long id, Long currentUserId, CommentUpdateRequest req) {
-        Comment comment = findComment(id);
+        Comment comment = findActiveComment(id);
         checkOwnership(comment.getAuthorId(), currentUserId);
         checkEditWindow(comment.getCreatedAt());
 
@@ -155,19 +156,17 @@ public class CommentService {
     public void deleteComment(Long id, Long currentUserId) {
         Comment comment = findComment(id);
         checkOwnership(comment.getAuthorId(), currentUserId);
+        if (comment.getStatus() == CommentStatus.REMOVED) return;   // deleted already: nothing to do or to count again
         comment.setStatus(CommentStatus.REMOVED);
         commentRepository.save(comment);
-
-        // Decrement post comment_count
-        if (comment.getTargetType() == CommentTargetType.POST && comment.getTargetId() != null) {
-            postRepository.adjustCommentCount(comment.getTargetId(), -1);
-        }
+        countOnPost(comment, -1);
     }
 
     /** Admin moderation: removes a comment with audit trail. */
     @Transactional
     public CommentResponse adminRemoveComment(Long id, Long adminUserId, String reason) {
         Comment comment = findComment(id);
+        if (comment.getStatus() != CommentStatus.REMOVED) countOnPost(comment, -1);
         comment.setStatus(CommentStatus.REMOVED);
         comment.setRemovedAt(java.time.OffsetDateTime.now());
         comment.setRemovedBy(adminUserId);
@@ -183,6 +182,7 @@ public class CommentService {
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.CONFLICT, "Comment is not removed");
         }
+        countOnPost(comment, 1);
         comment.setStatus(CommentStatus.ACTIVE);
         comment.setRemovedAt(null);
         comment.setRemovedBy(null);
@@ -192,19 +192,26 @@ public class CommentService {
 
     public PageResponse<CommentResponse> getCommentsByPost(Long postId, Pageable pageable, Long viewerId) {
         requireCanSee(viewerId, CommentTargetType.POST, postId);
-        return PageResponse.from(commentRepository.findActiveByPostId(postId, pageable).map(this::toResponse));
+        return PageResponse.from(commentRepository.findActiveByPostId(postId, viewerId, pageable).map(this::toResponse));
     }
 
     public PageResponse<CommentResponse> getCommentsByPortfolio(Long ownerUserId, Pageable pageable, Long viewerId) {
         requireCanSee(viewerId, CommentTargetType.PORTFOLIO, ownerUserId);
-        return PageResponse.from(commentRepository.findActiveByPortfolioOwnerId(ownerUserId, pageable).map(this::toResponse));
+        return PageResponse.from(commentRepository.findActiveByPortfolioOwnerId(ownerUserId, viewerId, pageable).map(this::toResponse));
     }
 
-    public PageResponse<CommentResponse> getCommentsByAsset(String symbol, Pageable pageable) {
-        return PageResponse.from(commentRepository.findActiveByAssetSymbol(symbol.toUpperCase(), pageable).map(this::toResponse));
+    public PageResponse<CommentResponse> getCommentsByAsset(String symbol, Pageable pageable, Long viewerId) {
+        return PageResponse.from(commentRepository.findActiveByAssetSymbol(symbol.toUpperCase(), viewerId, pageable).map(this::toResponse));
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    /** Keeps the post's comment count equal to its visible comments. */
+    private void countOnPost(Comment comment, int delta) {
+        if (comment.getTargetType() == CommentTargetType.POST && comment.getTargetId() != null) {
+            postRepository.adjustCommentCount(comment.getTargetId(), delta);
+        }
+    }
 
     private Comment findComment(Long id) {
         return commentRepository.findById(id)

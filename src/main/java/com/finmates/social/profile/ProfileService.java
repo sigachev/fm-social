@@ -10,6 +10,7 @@ import com.finmates.social.follow.FollowService;
 import com.finmates.social.follow.FollowStatus;
 import com.finmates.social.post.PostRepository;
 import com.finmates.social.post.PostStatus;
+import com.finmates.social.post.PostVisibility;
 import com.finmates.social.profile.dto.PrivacyUpdateResponse;
 import com.finmates.social.profile.dto.ProfilePublicResponse;
 import com.finmates.social.profile.dto.ProfileResponse;
@@ -352,7 +353,6 @@ public class ProfileService {
         }
 
         // Stats
-        long postsCount = postRepository.countByAuthorIdAndStatus(targetUserId, PostStatus.ACTIVE);
         long followersCount = followRepository.countByFollowedId(targetUserId);
         long followingCount = followRepository.countByFollowerId(targetUserId);
 
@@ -385,6 +385,20 @@ public class ProfileService {
         var viewer = audience.viewer(viewerId);
         boolean fullProfile = viewer.canSeeAccount(targetUserId);
         boolean showPortfolio = viewer.canSeePortfolio(targetUserId);
+
+        // Only the posts this viewer could open: the number must match the Posts tab and not hint at hidden ones.
+        java.util.List<PostVisibility> shown = viewer.isOwner(targetUserId) ? java.util.List.of(PostVisibility.values())
+                : viewer.isMate(targetUserId) ? java.util.List.of(PostVisibility.PUBLIC, PostVisibility.MATES)
+                : java.util.List.of(PostVisibility.PUBLIC);
+        long postsCount = postRepository.countByAuthorIdAndStatusAndVisibilityIn(targetUserId, PostStatus.ACTIVE, shown);
+
+        boolean followRequested = visitor && !isFollowing
+                && followRepository.existsByFollowerIdAndFollowedIdAndStatus(viewerId, targetUserId, FollowStatus.PENDING);
+        boolean canMessage = profile.getAllowMessages() == null || switch (profile.getAllowMessages()) {
+            case EVERYONE -> true;
+            case MATES -> viewerId == null || (isFollowing && followsYou);
+            case NOONE -> false;
+        };
 
         String avatarUrl = resolveAvatarUrl(profile);
         String coverUrl = fullProfile && profile.getCoverKey() != null
@@ -431,7 +445,9 @@ public class ProfileService {
                 followRepository.countMates(targetUserId),
                 mutual.size(),
                 mutualShown,
-                profile.isSearchEngines()
+                profile.isSearchEngines(),
+                followRequested,
+                canMessage
         ));
     }
 

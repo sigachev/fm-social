@@ -88,6 +88,7 @@ class CommentServiceTest {
     @Test
     @DisplayName("createComment on a reply (parent_id set) extracts cashtags too")
     void createComment_replyAlsoExtracts() {
+        when(audience.viewer(any())).thenReturn(org.mockito.Mockito.mock(com.finmates.social.access.AudienceService.Viewer.class));
         Comment parent = new Comment();
         parent.setTargetType(CommentTargetType.ASSET);
         parent.setTargetSymbol("BTC");
